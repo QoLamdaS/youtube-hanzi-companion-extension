@@ -1,26 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/settings/defaults.js';
-import { validateSettings, loadSettings, saveSettings, canTranslate } from '../src/settings/settings-manager.js';
-import { fakeStorage, CONSENTED } from './helpers/fakes.js';
+import { validateSettings, loadSettings, saveSettings, removeObsoleteSettings } from '../src/settings/settings-manager.js';
+import { fakeStorage } from './helpers/fakes.js';
 
 describe('settings', () => {
   it('has the specified defaults', () => {
     expect(validateSettings({})).toMatchObject({
-      enabled: true, showPinyin: true, showZhuyin: false, showToneColors: true, autoTranslate: false,
-      translationProvider: 'libretranslate', translationEndpoint: '', translationTargetScript: 'simplified',
+      enabled: true, showPinyin: true, showZhuyin: false, showToneColors: true,
       toneColors: { 1: '#E53935', 2: '#43A047', 3: '#1976D2', 4: '#8E24AA', 5: '#808080' }
     });
   });
 
   it('recovers from malformed values', () => {
-    for (const bad of [null, 'x', [], { enabled: 'no', translationEndpoint: 'javascript:1', translationTargetScript: 'x', toneColors: { 1: 'red' } }]) {
+    for (const bad of [null, 'x', [], { enabled: 'no', toneColors: { 1: 'red' } }]) {
       expect(validateSettings(bad)).toEqual(validateSettings({}));
     }
-  });
-
-  it('requires https except on this computer', () => {
-    expect(validateSettings({ translationEndpoint: 'http://remote.example' }).translationEndpoint).toBe('');
-    expect(validateSettings({ translationEndpoint: 'http://localhost:5000/' }).translationEndpoint).toBe('http://localhost:5000');
   });
 
   it('survives a storage failure', async () => {
@@ -31,12 +25,19 @@ describe('settings', () => {
   it('persists only the changed keys, without losing concurrent changes', async () => {
     const { local, data } = fakeStorage();
     await Promise.all([saveSettings({ showZhuyin: true }, local), saveSettings({ showPinyin: false }, local)]);
-    expect(data).toEqual({ schemaVersion: 1, showZhuyin: true, showPinyin: false });
+    expect(data).toEqual({ schemaVersion: 2, showZhuyin: true, showPinyin: false });
   });
 
-  it('allows translation only with consent for the exact server', () => {
-    expect(canTranslate(validateSettings(CONSENTED))).toBe(true);
-    expect(canTranslate(validateSettings({ ...CONSENTED, translationEndpoint: 'https://other.example' }))).toBe(false);
-    expect(canTranslate(validateSettings({ ...CONSENTED, enabled: false }))).toBe(false);
+  it('deletes stored translation data, including the API key, and keeps the rest', async () => {
+    const { local, data } = fakeStorage({ showZhuyin: true, autoTranslate: true, translationApiKey: 'secret',
+      translationEndpoint: 'https://tr.example', translationConsentEndpoint: 'https://tr.example' });
+    await removeObsoleteSettings(local);
+    await removeObsoleteSettings(local); // safe to repeat
+    expect(data).toEqual({ showZhuyin: true });
+  });
+
+  it('ignores obsolete keys, and a failed cleanup is not fatal', async () => {
+    expect(validateSettings({ autoTranslate: true, translationApiKey: 'x' })).toEqual(validateSettings({}));
+    await expect(removeObsoleteSettings({ remove: async () => { throw new Error('quota'); } })).resolves.toBeUndefined();
   });
 });

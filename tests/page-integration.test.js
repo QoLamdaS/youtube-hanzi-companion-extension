@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Controller } from '../src/content/controller.js';
 import { parseTimestamp, readTranscript, entryAt } from '../src/content/transcript-adapter.js';
 import { validateSettings } from '../src/settings/settings-manager.js';
-import { captionHtml, playerHtml, CONSENTED } from './helpers/fakes.js';
+import { captionHtml, playerHtml } from './helpers/fakes.js';
 
 const settle = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
 const container = () => document.querySelector('.ytp-caption-window-container');
@@ -12,10 +12,9 @@ const hanzi = () => [...document.querySelectorAll('.yhc-hz')].map((n) => n.textC
 let controller;
 
 const show = async (...lines) => { container().innerHTML = captionHtml(...lines); await settle(); };
-function start(overrides = {}, translate = vi.fn()) {
-  controller = new Controller({ translate });
+function start(overrides = {}) {
+  controller = new Controller({});
   controller.setSettings(validateSettings(overrides));
-  return translate;
 }
 
 beforeEach(() => {
@@ -88,44 +87,33 @@ describe('captions to overlay', () => {
   });
 });
 
-describe('translation in the page', () => {
-  it('sends nothing while translation is off', async () => {
-    const translate = start();
-    await show('Hello');
-    await settle(450);
-    expect(translate).not.toHaveBeenCalled();
+describe('captions that are not Chinese', () => {
+  const nativeUntouched = () => {
     expect(layer()).toBeNull();
-  });
-
-  it('annotates a translation and keeps the source visible', async () => {
-    start(CONSENTED, vi.fn(async () => '你好'));
-    await show('Hello');
-    await settle(450);
-    expect(hanzi()).toBe('你好');
     expect(document.querySelector('#movie_player').classList.contains('yhc-hide-native')).toBe(false);
-  });
+  };
 
-  it('ignores a late reply for an old caption', async () => {
-    const waiting = {};
-    start(CONSENTED, vi.fn((text) => new Promise((resolve) => (waiting[text] = resolve))));
-    await show('First');
-    await settle(400);
-    await show('Second');
-    await settle(400);
-    waiting.Second('二');
-    await settle(10);
-    waiting.First('一');
-    await settle(10);
-    expect(hanzi()).toBe('二');
-  });
+  it.each(['Hello', 'これは本です', '안녕하세요', 'The word 爱 means love', '[Music]', '123 ...'])(
+    'leaves "%s" alone', async (text) => {
+      start();
+      await show(text);
+      nativeUntouched();
+      expect(container().textContent).toBe(text);
+    });
 
-  it('keeps the source when translation fails', async () => {
-    start(CONSENTED, vi.fn(async () => { throw new Error('Could not reach the translation server.'); }));
+  it('removes the overlay and unhides captions when the language changes', async () => {
+    start();
+    await show('你好');
     await show('Hello');
-    await settle(450);
-    expect(layer()).toBeNull();
-    expect(container().textContent).toBe('Hello');
-    expect(controller.status().translationError).toMatch('Could not reach');
+    nativeUntouched();
+    await show('再见');
+    expect(hanzi()).toBe('再见');
+  });
+
+  it('does not draw when every annotation option is off', async () => {
+    start({ showPinyin: false, showZhuyin: false, showToneColors: false });
+    await show('你好');
+    nativeUntouched();
   });
 });
 
@@ -152,6 +140,13 @@ describe('transcript adapter', () => {
     const entries = [{ startTime: 5, text: 'a' }, { startTime: 9, text: 'b' }];
     expect([4, 6, 10, 40].map((t) => entryAt(entries, t)?.text)).toEqual([undefined, 'a', 'b', undefined]);
     expect(parseTimestamp('bad')).toBeNull();
+  });
+
+  it('ignores a transcript line that is not Chinese', () => {
+    document.body.insertAdjacentHTML('beforeend', current.replace('你好', 'Hello'));
+    start();
+    document.querySelector('video').dispatchEvent(new Event('timeupdate'));
+    expect(layer()).toBeNull();
   });
 
   it('shows the open transcript only when CC is off', async () => {

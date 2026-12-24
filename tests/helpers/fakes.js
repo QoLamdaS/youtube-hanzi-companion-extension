@@ -6,6 +6,7 @@ export function fakeStorage(initial = {}) {
     listeners,
     local: {
       get: async () => structuredClone(data),
+      remove: async (keys) => keys.forEach((key) => delete data[key]),
       set: async (patch) => {
         Object.assign(data, patch);
         listeners.forEach((listener) => listener(patch, 'local'));
@@ -22,8 +23,3 @@ export const captionHtml = (...lines) => `<div class="caption-window"><span clas
 export const playerHtml = `<div id="movie_player" class="html5-video-player"><video></video>
 <div class="ytp-caption-window-container"></div></div>`;
 
-export const CONSENTED = {
-  autoTranslate: true,
-  translationEndpoint: 'https://tr.example',
-  translationConsentEndpoint: 'https://tr.example'
-};

@@ -1,6 +1,6 @@
 {
   "name": "youtube-hanzi-companion",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Learn Mandarin with Pinyin, Zhuyin and tone-colored YouTube subtitles.",
   "license": "MIT",
   "type": "module",
@@ -9,8 +9,20 @@
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "test:browser": "npm run build && node tests/e2e/browser.mjs",
-    "package": "npm run build && cd dist && zip -qr ../youtube-hanzi-companion-extension.zip ."
+    "package": "npm run build && cd dist && zip -qr ../youtube-hanzi-companion-extension.zip .",
+    "lint": "eslint ."
   },
-  "dependencies": { "opencc-js": "1.4.2", "pinyin-pro": "3.29.5" },
-  "devDependencies": { "esbuild": "0.28.2", "jsdom": "31.0.1", "playwright": "1.63.0", "vitest": "5.1.2" }
+  "dependencies": {
+    "opencc-js": "1.4.2",
+    "pinyin-pro": "3.29.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "jsdom": "31.0.1",
+    "playwright": "1.63.0",
+    "vitest": "5.1.2"
+  }
 }

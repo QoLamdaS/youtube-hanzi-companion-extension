@@ -1,5 +1,5 @@
-:root { color-scheme: light dark; --bg: #fff; --fg: #1b2230; --muted: #596275; --line: #dde1e9; --accent: #1976d2; --danger: #c62828; }
-@media (prefers-color-scheme: dark) { :root { --bg: #171b24; --fg: #eef0f5; --muted: #a7afc0; --line: #333a49; --accent: #5aa8f0; --danger: #ff8a80; } }
+:root { color-scheme: light dark; --bg: #fff; --fg: #1b2230; --muted: #596275; --line: #dde1e9; --accent: #1976d2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171b24; --fg: #eef0f5; --muted: #a7afc0; --line: #333a49; --accent: #5aa8f0; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, "Segoe UI", "Noto Sans", sans-serif; }
 h1 { margin: 0; font-size: 16px; }
@@ -19,6 +19,4 @@ input[role=switch]:checked::after { left: 18px; }
 @media (prefers-reduced-motion: no-preference) { input[role=switch]::after { transition: left .12s; } }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button { font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .status { min-height: 1.4em; margin: 10px 0; color: var(--muted); }
-.status.error { color: var(--danger); }

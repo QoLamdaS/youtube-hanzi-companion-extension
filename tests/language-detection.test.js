@@ -31,7 +31,7 @@ describe('language and script detection', () => {
     expect(normalizeText(' 你好\u200B ，  世界。\n\n好 ')).toBe('你好 ， 世界。\n好');
     expect(createSubtitle({ videoId: 'v', source: 'visible-captions', text: '你好' })).toMatchObject({
       videoId: 'v', source: 'visible-captions', language: 'zh', startTime: null, endTime: null,
-      originalText: '你好', translatedText: null
+      originalText: '你好'
     });
   });
 });

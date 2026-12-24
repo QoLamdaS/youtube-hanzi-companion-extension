@@ -31,7 +31,7 @@ export function annotateLine(line) {
   let index = 0;
   for (const { segment } of words.segment(lookup)) {
     const units = [];
-    for (const _ of segment) {
+    for (let left = [...segment].length; left > 0; left--) {
       const text = chars[index];
       const reading = readings[index++];
       if (/\p{Script=Han}/u.test(text) && reading.isZh && reading.pinyin) {

@@ -1,12 +1,10 @@
 {
   "manifest_version": 3,
   "name": "YouTube Hanzi Companion",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Learn Mandarin with Pinyin, Zhuyin and tone-colored YouTube subtitles.",
   "minimum_chrome_version": "102",
   "permissions": ["storage"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
-  "background": { "service_worker": "background/service-worker.js", "type": "module" },
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" }

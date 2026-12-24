@@ -1,16 +1,15 @@
 # YouTube Hanzi Companion
 
-A free, open-source Chromium extension (Manifest V3) that adds Pinyin, Zhuyin and tone colors to Chinese YouTube subtitles, with optional translation of other subtitles into Chinese.
+A free, open-source Chromium extension (Manifest V3) that adds Pinyin, Zhuyin and tone colors to Chinese YouTube subtitles. Other subtitles are left as they are.
 
-**Status: 0.9.0.** Automated tests and Chromium tests against a stand-in page pass. It has not yet been checked on real YouTube; see [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+**Status: 0.10.0.** Automated tests and Chromium tests against a stand-in page pass. It has not yet been checked on real YouTube; see [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 ## Features
 - Tone-marked Pinyin (on by default) and Zhuyin (off by default), separately or together
 - Five tone colors: 1 red, 2 green, 3 blue, 4 purple, neutral grey; punctuation is not colored
 - Simplified and Traditional source text, shown exactly as written
-- Optional translation through your own LibreTranslate-compatible server, in Simplified or Traditional
 - Reads YouTube's transcript panel when CC is off and you have the panel open
-- No accounts, analytics or developer server
+- No accounts, analytics, server or network requests
 
 ## Install
 1. Unzip `youtube-hanzi-companion-extension.zip` into a folder you will keep.
@@ -20,21 +19,13 @@ A free, open-source Chromium extension (Manifest V3) that adds Pinyin, Zhuyin an
 
 **Update:** replace the folder's contents, click the reload icon on the extension's card, then reload YouTube tabs.
 
-## Translation (optional)
-Run your own server, for example:
-
-```sh
-docker run -it -p 5000:5000 libretranslate/libretranslate
-```
-
-In **Settings**, enter `http://localhost:5000`, tick the consent box, **Save server**, approve Chrome's prompt, then **Test connection** and turn on **Translate to Chinese**. Remote servers must use `https://`. Public instances may require a paid key, limit requests or disappear. See [PRIVACY.md](PRIVACY.md).
-
 ## Build and test
 Needs Node.js 22 or later.
 
 ```sh
 npm ci
 npm test             # unit and integration tests
+npm run lint         # ESLint
 npm run build        # writes dist/
 npm run package      # zips dist/ (needs the zip command)
 npm run test:browser # real Chromium against a stand-in YouTube page
@@ -45,7 +36,6 @@ For the browser test, run `npx playwright install chromium` once, or set `CHROME
 - Readings can be wrong for characters with several pronunciations. Observed: 长得很高 gives *cháng dé* instead of *zhǎng de*, and the adverbial 地 in 地地道道地说 gives *dì*.
 - Tones are dictionary tones. Tone sandhi (for example third + third) is not applied.
 - A kanji-only Japanese line can be read as Mandarin if no kana has appeared yet in that video.
-- Fast auto-generated captions can make translations lag or flicker.
 - Transcripts work only while YouTube's panel is open; there is no background download.
 - YouTube can change its page at any time. Selectors are in `src/content/caption-observer.js` and `transcript-adapter.js`.
 - Shorts are untested.

@@ -1,7 +1,6 @@
-import { DEFAULT_SETTINGS, SCHEMA_VERSION } from './defaults.js';
-import { normalizeEndpoint } from '../translation/translation-provider.js';
+import { DEFAULT_SETTINGS, OBSOLETE_KEYS, SCHEMA_VERSION } from './defaults.js';
 
-const BOOLEANS = ['enabled', 'showPinyin', 'showZhuyin', 'showToneColors', 'autoTranslate', 'useTranscript'];
+const BOOLEANS = ['enabled', 'showPinyin', 'showZhuyin', 'showToneColors', 'useTranscript'];
 
 /** Returns a complete, safe settings object for any input. */
 export function validateSettings(raw) {
@@ -9,26 +8,12 @@ export function validateSettings(raw) {
   const out = { ...DEFAULT_SETTINGS, toneColors: { ...DEFAULT_SETTINGS.toneColors } };
 
   for (const key of BOOLEANS) if (typeof src[key] === 'boolean') out[key] = src[key];
-  for (const key of ['translationEndpoint', 'translationConsentEndpoint']) {
-    out[key] = normalizeEndpoint(src[key]) ?? '';
-  }
-  if (['simplified', 'traditional'].includes(src.translationTargetScript)) {
-    out.translationTargetScript = src.translationTargetScript;
-  }
-  if (typeof src.translationApiKey === 'string' && src.translationApiKey.length <= 200) {
-    out.translationApiKey = src.translationApiKey.trim();
-  }
   for (const tone of [1, 2, 3, 4, 5]) {
     const color = src.toneColors?.[tone];
     if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) out.toneColors[tone] = color;
   }
   return out;
 }
-
-export const isTranslationConfigured = (s) =>
-  s.translationEndpoint !== '' && s.translationConsentEndpoint === s.translationEndpoint;
-
-export const canTranslate = (s) => s.enabled && s.autoTranslate && isTranslationConfigured(s);
 
 export async function loadSettings(storage = chrome.storage.local) {
   try {
@@ -45,6 +30,15 @@ export async function saveSettings(patch, storage = chrome.storage.local) {
   for (const key of Object.keys(patch)) if (key in DEFAULT_SETTINGS) write[key] = next[key];
   await storage.set(write);
   return next;
+}
+
+/** Deletes data left behind by the removed translation feature. */
+export async function removeObsoleteSettings(storage = chrome.storage.local) {
+  try {
+    await storage.remove([...OBSOLETE_KEYS]);
+  } catch {
+    // Not fatal: unknown keys are ignored, and the next page load tries again.
+  }
 }
 
 export function onSettingsChanged(callback, chromeApi = chrome) {

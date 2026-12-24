@@ -38,7 +38,6 @@ export class CaptionRenderer {
   constructor(player) {
     const doc = player.ownerDocument;
     this.player = player;
-    this.mode = 'replace';
     this.layer = element(doc, 'div', 'yhc-layer');
     this.layer.setAttribute('aria-hidden', 'true');
     this.box = element(doc, 'div', 'yhc-box');
@@ -46,7 +45,6 @@ export class CaptionRenderer {
   }
 
   render({ lines, script, mode, settings }) {
-    this.mode = mode;
     this.box.replaceChildren(...lines.map((line) => buildLine(this.player.ownerDocument, line, settings)));
     this.layer.lang = script === 'traditional' ? 'zh-Hant' : 'zh-Hans';
     if (!this.layer.isConnected) this.player.append(this.layer);
@@ -71,12 +69,11 @@ export class CaptionRenderer {
     if (rects.length) {
       const upper = Math.min(...rects.map((r) => r.top));
       const lower = Math.max(...rects.map((r) => r.bottom));
-      const above = this.mode === 'above';
       if ((upper + lower) / 2 < frame.top + frame.height / 2) {
-        top = `${Math.max(0, (above ? lower + 4 : upper) - frame.top)}px`;
+        top = `${Math.max(0, upper - frame.top)}px`;
         bottom = 'auto';
       } else {
-        bottom = `${Math.max(controlsSpace, frame.bottom - (above ? upper - 4 : lower))}px`;
+        bottom = `${Math.max(controlsSpace, frame.bottom - lower)}px`;
       }
     }
     Object.assign(this.layer.style, { top, bottom });

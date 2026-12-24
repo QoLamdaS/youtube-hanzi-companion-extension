@@ -21,7 +21,6 @@ export function createSubtitle({ videoId = '', source, text, startTime = null, e
     startTime,
     endTime,
     originalText,
-    translatedText: null,
     ...detectLanguage(originalText, { japaneseContext })
   };
 }

@@ -1,13 +1,8 @@
-import { loadSettings, onSettingsChanged } from '../settings/settings-manager.js';
+import { loadSettings, onSettingsChanged, removeObsoleteSettings } from '../settings/settings-manager.js';
 import { Controller } from './controller.js';
 
-const controller = new Controller({
-  translate: async (text) => {
-    const reply = await chrome.runtime.sendMessage({ type: 'yhc:translate', text });
-    if (!reply?.ok) throw new Error(reply?.error || 'Translation is unavailable.');
-    return reply.text;
-  }
-});
+const controller = new Controller({});
+removeObsoleteSettings();
 
 let changed = false;
 onSettingsChanged((settings) => {

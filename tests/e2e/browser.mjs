@@ -1,8 +1,7 @@
-// Loads dist/ into real Chromium. YouTube is replaced by a fixture page and the
-// translation server by a local mock, so this does NOT verify YouTube itself.
+// Loads dist/ into real Chromium. YouTube is replaced by a fixture page,
+// so this does NOT verify YouTube itself.
 import { chromium } from 'playwright';
-import { createServer } from 'node:http';
-import { cp, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { captionHtml } from '../helpers/fakes.js';
@@ -15,32 +14,13 @@ const check = async (name, fn) => {
 };
 const expect = (value, message) => { if (!value) throw new Error(message); };
 
-let requests = [];
-let failing = false;
-const server = createServer((req, res) => {
-  let body = '';
-  req.on('data', (d) => (body += d));
-  req.on('end', () => {
-    requests.push({ url: req.url, body });
-    res.writeHead(failing ? 500 : 200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(req.url === '/languages' ? [{ code: 'en' }, { code: 'zh-Hans' }] : { translatedText: '我们学习汉语' }));
-  });
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const endpoint = `http://localhost:${server.address().port}`;
+const external = []; // anything requested beyond the fixture and the extension itself
 
 const fixture = `<!doctype html><body style="margin:0;background:#333"><div id="movie_player" class="html5-video-player ytp-autohide"
  style="position:relative;width:960px;height:540px;background:#111;color:#fff"><video></video>
  <div class="ytp-caption-window-container" style="position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:28px"></div></div></body>`;
 
 const extensionDir = resolve('dist');
-const translationDir = await mkdtemp(join(tmpdir(), 'yhc-ext-'));
-await cp(extensionDir, translationDir, { recursive: true });
-const manifest = JSON.parse(await readFile(join(translationDir, 'manifest.json'), 'utf8'));
-// Test copy only: pre-grants the permission a person would approve in Chrome's prompt.
-manifest.host_permissions = ['http://localhost/*'];
-await writeFile(join(translationDir, 'manifest.json'), JSON.stringify(manifest));
-
 const errors = [];
 async function launch(dir, profile) {
   const context = await chromium.launchPersistentContext(profile, {
@@ -49,8 +29,13 @@ async function launch(dir, profile) {
     args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`]
   });
   await context.route('https://www.youtube.com/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: fixture }));
-  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-  const id = new URL(worker.url()).host;
+  context.on('request', (r) => /^https?:/.test(r.url()) && !r.url().startsWith('https://www.youtube.com/') && external.push(r.url()));
+  // No service worker to ask, so read the unpacked extension's ID from Chrome.
+  const lookup = await context.newPage();
+  await lookup.goto('chrome://extensions/');
+  const id = await lookup.evaluate(() => new Promise((done) => chrome.developerPrivate.getExtensionsInfo({}, (list) =>
+    done(list.find((e) => e.name === 'YouTube Hanzi Companion').id))));
+  await lookup.close();
   const extensionPage = async (path) => {
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
@@ -109,9 +94,10 @@ await check('Long multi-line captions stay inside the player', async () => {
   expect(box.x >= 0 && box.x + box.width <= 960 && box.y >= 0 && box.y + box.height <= 540, JSON.stringify(box));
   await page.screenshot({ path: join(shots, 'long.png'), clip: { x: 0, y: 0, width: 960, height: 540 } });
 });
-await check('English caption with translation off: untouched, nothing sent', async () => {
+await check('English caption is left untouched', async () => {
   await caption(page, 'We study Chinese');
-  expect((await count(page, '.yhc-layer')) === 0 && requests.length === 0, 'overlay or request');
+  expect((await count(page, '.yhc-layer')) === 0, 'overlay');
+  expect((await page.locator('.caption-window').evaluate((e) => getComputedStyle(e).opacity)) === '1', 'source hidden');
 });
 await check('Master switch removes the overlay and restores native captions', async () => {
   await caption(page, '你好');
@@ -154,12 +140,17 @@ await check('Open transcript panel is used when CC is off; absent panel is harml
   expect((await hanzi(page)) === '长大', 'no transcript line');
 });
 const options = await extensionPage('options/options.html');
-await check('Settings page rejects plain http and missing consent', async () => {
-  await options.bringToFront();
-  await options.fill('#endpoint', 'http://remote.example'); await options.click('#save');
-  expect((await options.textContent('#server-status')).includes('https'), 'no URL error');
-  await options.fill('#endpoint', 'https://remote.example'); await options.click('#save');
-  expect((await options.textContent('#server-status')).includes('Tick'), 'no consent error');
+await check('Popup and Settings have no translation controls', async () => {
+  for (const view of [popup, options]) {
+    const text = await view.textContent('body');
+    expect(!/translat|server|API key/i.test(text), 'translation wording found');
+  }
+});
+await check('Data saved by 0.9.0 translation is deleted, other settings stay', async () => {
+  await options.evaluate(() => chrome.storage.local.set({ autoTranslate: true, translationApiKey: 'secret', translationEndpoint: 'https://tr.example' }));
+  await options.reload(); await options.waitForTimeout(400);
+  const keys = await options.evaluate(async () => Object.keys(await chrome.storage.local.get(null)));
+  expect(!keys.some((k) => /translat/i.test(k)) && keys.includes('showZhuyin'), keys.join(','));
 });
 await popup.setViewportSize({ width: 330, height: 600 });
 await popup.screenshot({ path: join(shots, 'popup.png'), fullPage: true });
@@ -173,29 +164,7 @@ await check('Settings persist across a browser restart', async () => {
 });
 await context.close();
 
-({ context, extensionPage } = await launch(translationDir, await mkdtemp(join(tmpdir(), 'yhc-tr-'))));
-const settings = await extensionPage('options/options.html');
-page = await youtube(context);
-const store = (patch) => settings.evaluate((p) => chrome.storage.local.set(p), patch);
-await store({ autoTranslate: true, translationEndpoint: endpoint, translationConsentEndpoint: endpoint, translationTargetScript: 'traditional' });
-await check('Connection test through the service worker', async () => {
-  await settings.reload(); await settings.waitForTimeout(300); await settings.click('#test'); await settings.waitForTimeout(600);
-  const status = await settings.textContent('#server-status');
-  expect(status.startsWith('Connected'), status);
-});
-await check('English caption translated, converted to Traditional, source kept', async () => {
-  await caption(page, 'We study Chinese');
-  expect((await hanzi(page)) === '我們學習漢語', await hanzi(page));
-  expect((await page.locator('.caption-window').evaluate((e) => getComputedStyle(e).opacity)) === '1', 'source hidden');
-  await page.screenshot({ path: join(shots, 'translated.png'), clip: { x: 0, y: 0, width: 960, height: 540 } });
-});
-await check('Server error keeps the original subtitle', async () => {
-  failing = true;
-  await caption(page, 'Something else entirely');
-  expect((await count(page, '.yhc-layer')) === 0 && (await page.textContent('.caption-window')) === 'Something else entirely', 'source lost');
-});
-await context.close();
-server.close();
+await check('No network requests beyond the page itself', async () => expect(external.length === 0, external.join(' ')));
 
 console.log(`Chromium ${version}`);
 for (const row of results) console.log(row.join(' | '));

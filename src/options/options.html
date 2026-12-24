@@ -20,25 +20,6 @@
     <label class="row"><span>Tone colors</span><input type="checkbox" role="switch" data-setting="showToneColors"></label>
     <label class="row"><span>Use the transcript when CC is off<small>Only while you have YouTube’s “Show transcript” panel open</small></span><input type="checkbox" role="switch" data-setting="useTranscript"></label>
 
-    <h2>Translation</h2>
-    <label class="row"><span>Translate to Chinese<small>Save a server below first</small></span><input type="checkbox" role="switch" data-setting="autoTranslate"></label>
-    <fieldset>
-      <legend>Chinese script for translations</legend>
-      <label><input type="radio" name="script" value="simplified" data-setting="translationTargetScript"> Simplified</label>
-      <label><input type="radio" name="script" value="traditional" data-setting="translationTargetScript"> Traditional</label>
-    </fieldset>
-    <label class="field">Provider<select id="provider"><option value="libretranslate">LibreTranslate-compatible</option></select></label>
-    <label class="field">Server address<input id="endpoint" type="url" placeholder="https://translate.example.org or http://localhost:5000" spellcheck="false"></label>
-    <label class="field">API key, if your server needs one<input id="apikey" type="password" autocomplete="off"></label>
-    <p class="notice">When translation is on, the text of each subtitle in another language is sent to this server. Its operator’s privacy policy applies, and public servers may charge, limit or refuse requests.</p>
-    <label class="consent"><input type="checkbox" id="consent"> I understand subtitle text will be sent to this server.</label>
-    <div class="buttons">
-      <button class="primary" id="save">Save server</button>
-      <button id="test">Test connection</button>
-      <button id="remove">Remove server</button>
-    </div>
-    <p class="status" id="server-status" aria-live="polite"></p>
-
     <h2>About</h2>
     <p id="version"></p>
     <p>Pinyin and Zhuyin show dictionary tones. Spoken tones can differ (tone sandhi), and some characters with several readings will be wrong.</p>
