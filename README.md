@@ -4,20 +4,25 @@ A free, open-source Chromium extension (Manifest V3) that adds Pinyin, Zhuyin an
 
 **Status: 0.10.0.** Automated tests and Chromium tests against a stand-in page pass. It has not yet been checked on real YouTube; see [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
+## Installation
+
+### Download for Chrome
+
+[**⬇️ Download YouTube Hanzi Companion**](https://github.com/QoLamdaS/youtube-hanzi-companion-extension/releases/latest/download/youtube-hanzi-companion-extension_1.zip)
+
+1. Extract the downloaded ZIP file.
+2. Open Chrome and visit `chrome://extensions/`.
+3. Enable **Developer mode**.
+4. Click **Load unpacked**.
+5. Select the extracted extension folder containing `manifest.json`.
+6. That's it! END.
+
 ## Features
 - Tone-marked Pinyin (on by default) and Zhuyin (off by default), separately or together
 - Five tone colors: 1 red, 2 green, 3 blue, 4 purple, neutral grey; punctuation is not colored
 - Simplified and Traditional source text, shown exactly as written
 - Reads YouTube's transcript panel when CC is off and you have the panel open
 - No accounts, analytics, server or network requests
-
-## Install
-1. Unzip `youtube-hanzi-companion-extension.zip` into a folder you will keep.
-2. Open `chrome://extensions/` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose that folder (from source: the `dist/` folder).
-4. Reload any open YouTube tabs, open a video and turn on **CC**.
-
-**Update:** replace the folder's contents, click the reload icon on the extension's card, then reload YouTube tabs.
 
 ## Build and test
 Needs Node.js 22 or later.
