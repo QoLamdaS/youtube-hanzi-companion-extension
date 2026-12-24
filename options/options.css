@@ -1,0 +1,9 @@
+main { max-width: 540px; margin: 0 auto; padding: 24px 18px 48px; }
+fieldset { margin: 12px 0; padding: 0; border: 0; }
+fieldset label { margin-right: 18px; }
+legend { padding: 0; margin-bottom: 4px; }
+.field { display: block; margin: 12px 0; }
+.field input, .field select { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.notice { padding-left: 12px; border-left: 3px solid var(--accent); color: var(--muted); }
+.consent { display: block; margin: 10px 0; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
