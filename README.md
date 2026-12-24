@@ -1,7 +1,7 @@
 # YouTube Hanzi Companion
 
 A free, open-source Chromium extension (Manifest V3) that adds Pinyin, Zhuyin and tone colors to Chinese YouTube subtitles. Other subtitles are left as they are.
-![alt text]({5A24E8CA-10B9-4E27-AA00-B9B86BAF9D33}.png)
+![Archived image](<ARCHIVED/{5A24E8CA-10B9-4E27-AA00-B9B86BAF9D33}.png>)
 **Status: 0.10.0.** Automated tests and Chromium tests against a stand-in page pass. It has not yet been checked on real YouTube; see [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 ## Installation
